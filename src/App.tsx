@@ -1,6 +1,14 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Answers, Section } from './types'
 import { FAQS, MOTIVATIONS, PLAN_STAGES, REVIEWS, WEEK_PLAN } from './content'
+import {
+  planPrice,
+  trackInitiateCheckout,
+  trackLead,
+  trackPurchase,
+  trackViewContent,
+} from './analytics'
+import { META_CURRENCY } from './config'
 import './index.css'
 
 type StepId =
@@ -120,6 +128,8 @@ export default function App() {
   const [stage, setStage] = useState(0)
   const [seconds, setSeconds] = useState(9 * 60 + 48)
   const [loaderChecks, setLoaderChecks] = useState(0)
+  const [orderId, setOrderId] = useState('')
+  const viewContentSent = useRef(false)
 
   const step = STEPS[index]
   const section = sectionFor(step)
@@ -132,6 +142,16 @@ export default function App() {
     const t = window.setInterval(() => setSeconds((s) => (s > 0 ? s - 1 : 0)), 1000)
     return () => window.clearInterval(t)
   }, [step])
+
+  useEffect(() => {
+    if (step !== 'paywall' || viewContentSent.current) return
+    viewContentSent.current = true
+    trackViewContent({
+      value: planPrice(answers.plan),
+      currency: META_CURRENCY,
+      user_data: answers.email ? { email: answers.email } : undefined,
+    })
+  }, [step, answers.plan, answers.email])
 
   useEffect(() => {
     if (step !== 'social') return
@@ -170,6 +190,40 @@ export default function App() {
       const has = a.issues.includes(id)
       return { ...a, issues: has ? a.issues.filter((x) => x !== id) : [...a.issues, id] }
     })
+  }
+
+  function submitEmail() {
+    if (!answers.email || !answers.email.includes('@')) return
+    trackLead(answers.email)
+    go(1)
+  }
+
+  function startCheckout() {
+    const nextOrderId =
+      orderId ||
+      `sleep_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`
+    setOrderId(nextOrderId)
+    trackInitiateCheckout({
+      value: planPrice(answers.plan),
+      currency: META_CURRENCY,
+      order_id: nextOrderId,
+      user_data: answers.email ? { email: answers.email } : undefined,
+    })
+    go(1)
+  }
+
+  function completeDemoPurchase() {
+    const finalOrderId =
+      orderId ||
+      `sleep_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`
+    // Temporary until Stripe success webhook/page is connected
+    trackPurchase({
+      value: planPrice(answers.plan),
+      currency: META_CURRENCY,
+      order_id: finalOrderId,
+      user_data: answers.email ? { email: answers.email } : undefined,
+    })
+    alert('Demo only. Purchase event sent for Meta testing. Stripe is not connected yet.')
   }
 
   const mm = String(Math.floor(seconds / 60)).padStart(2, '0')
@@ -281,7 +335,7 @@ export default function App() {
                 Let's do this
               </button>
             </div>
-          </div>
+        </div>
         )}
 
         {step === 'value' && (
@@ -299,7 +353,7 @@ export default function App() {
                   <div className="goal-chip">7.5 hrs · Goal reached</div>
                   <div className="reward-pill">
                     <span>🎁</span>
-                    <div>
+        <div>
                       <strong>+$5.00</strong>
                       <small>Amazon gift card</small>
                     </div>
@@ -487,8 +541,8 @@ export default function App() {
                 Sleep incentive studies show people sleep longer when good nights are paid. Short sleep also raises
                 hunger and can make weight harder to manage. SleepClub pairs a clear nightly goal with gift cards so
                 you stick with better rest long enough for energy, mood, and appetite to improve.
-              </p>
-            </div>
+          </p>
+        </div>
             <div className="footer-cta">
               <button className="btn btn-primary" type="button" onClick={() => go(1)}>
                 Continue
@@ -507,9 +561,9 @@ export default function App() {
                 ['6to7', '6 to 7 hours', '😐'],
                 ['7plus', '7+ hours', '😌'],
               ].map(([id, label, icon]) => (
-                <button
+        <button
                   key={id}
-                  type="button"
+          type="button"
                   className={`option ${answers.sleepHours === id ? 'selected' : ''}`}
                   onClick={() =>
                     selectAndAdvance(
@@ -523,7 +577,7 @@ export default function App() {
                     <strong>{label}</strong>
                   </span>
                   <span className="radio">{answers.sleepHours === id ? '✓' : ''}</span>
-                </button>
+        </button>
               ))}
             </div>
             {micro && <p className="micro">{micro}</p>}
@@ -555,7 +609,7 @@ export default function App() {
               ))}
             </div>
             {micro && <p className="micro">{micro}</p>}
-          </div>
+        </div>
         )}
 
         {step === 'sleepGoal' && (
@@ -856,7 +910,7 @@ export default function App() {
                 className="btn btn-primary"
                 type="button"
                 disabled={!answers.email || !answers.email.includes('@')}
-                onClick={() => go(1)}
+                onClick={submitEmail}
               >
                 See my results
               </button>
@@ -874,7 +928,7 @@ export default function App() {
                 </div>
                 <small style={{ color: 'var(--muted)' }}>Limited intro pricing</small>
               </div>
-              <button className="btn btn-accent timer-cta" type="button" onClick={() => go(1)}>
+              <button className="btn btn-accent timer-cta" type="button" onClick={startCheckout}>
                 GET MY PLAN
               </button>
             </div>
@@ -906,7 +960,7 @@ export default function App() {
               ))}
             </div>
             <div className="footer-cta">
-              <button className="btn btn-primary" type="button" onClick={() => go(1)}>
+              <button className="btn btn-primary" type="button" onClick={startCheckout}>
                 GET MY PLAN
               </button>
               <p className="fine">
@@ -945,12 +999,12 @@ export default function App() {
               ))}
             </div>
             <div className="footer-cta">
-              <button className="btn btn-primary" type="button" onClick={() => go(1)}>
+              <button className="btn btn-primary" type="button" onClick={startCheckout}>
                 GET MY PLAN
               </button>
               <p className="hint">30-day money-back guarantee · Cancel anytime</p>
             </div>
-          </div>
+        </div>
         )}
 
         {step === 'checkout' && (
@@ -981,11 +1035,7 @@ export default function App() {
               <input placeholder="4242 4242 4242 4242" disabled />
             </div>
             <div className="footer-cta">
-              <button
-                className="btn btn-accent"
-                type="button"
-                onClick={() => alert('Demo only. Stripe is not connected yet.')}
-              >
+              <button className="btn btn-accent" type="button" onClick={completeDemoPurchase}>
                 CONTINUE
               </button>
               <p className="hint">Secure checkout · 30-day money-back · Cancel anytime</p>

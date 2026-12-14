@@ -6,10 +6,10 @@ Interactive quiz, 12-week evening walking plan, and paywall demo for team review
 
 ```bash
 npm install
-npm run dev
+npm start
 ```
 
-Open the local URL Vite prints (usually `http://localhost:5173`).
+Open the local URL Create React App prints (usually `http://localhost:3000`).
 
 ## What's inside
 
