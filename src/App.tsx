@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Answers, Section } from './types'
 import { FAQS, MOTIVATIONS, PLAN_STAGES, REVIEWS, WEEK_PLAN } from './content'
 import {
+  initAttribution,
+  isMetaTestMode,
   planPrice,
   trackInitiateCheckout,
   trackLead,
@@ -138,6 +140,10 @@ export default function App() {
   const motivation = answers.motivation ? MOTIVATIONS[answers.motivation] : null
 
   useEffect(() => {
+    initAttribution()
+  }, [])
+
+  useEffect(() => {
     if (step !== 'paywall') return
     const t = window.setInterval(() => setSeconds((s) => (s > 0 ? s - 1 : 0)), 1000)
     return () => window.clearInterval(t)
@@ -149,7 +155,7 @@ export default function App() {
     trackViewContent({
       value: planPrice(answers.plan),
       currency: META_CURRENCY,
-      user_data: answers.email ? { email: answers.email } : undefined,
+      email: answers.email,
     })
   }, [step, answers.plan, answers.email])
 
@@ -207,23 +213,27 @@ export default function App() {
       value: planPrice(answers.plan),
       currency: META_CURRENCY,
       order_id: nextOrderId,
-      user_data: answers.email ? { email: answers.email } : undefined,
+      email: answers.email,
     })
     go(1)
   }
 
   function completeDemoPurchase() {
+    if (!isMetaTestMode()) {
+      alert('Demo checkout only. Purchase tracking is disabled until Stripe is connected.')
+      return
+    }
     const finalOrderId =
       orderId ||
       `sleep_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`
-    // Temporary until Stripe success webhook/page is connected
+    // Only for Meta testing with ?meta_test=1. After Stripe, fire once on real payment success.
     trackPurchase({
       value: planPrice(answers.plan),
       currency: META_CURRENCY,
       order_id: finalOrderId,
-      user_data: answers.email ? { email: answers.email } : undefined,
+      email: answers.email,
     })
-    alert('Demo only. Purchase event sent for Meta testing. Stripe is not connected yet.')
+    alert('Meta test mode: Purchase event sent. Stripe is not connected yet.')
   }
 
   const mm = String(Math.floor(seconds / 60)).padStart(2, '0')

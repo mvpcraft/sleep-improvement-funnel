@@ -8,8 +8,12 @@ import {
 
 export type MetaStandardEvent = 'Lead' | 'ViewContent' | 'InitiateCheckout' | 'Purchase'
 
-type UserData = {
-  email?: string
+export type UserData = {
+  em?: string
+  external_id?: string
+  fbp?: string
+  fbc?: string
+  client_user_agent?: string
 }
 
 type CommerceData = {
@@ -19,7 +23,7 @@ type CommerceData = {
 }
 
 type TrackPayload = CommerceData & {
-  user_data?: UserData
+  email?: string
 }
 
 declare global {
@@ -33,6 +37,52 @@ function newId() {
   return `evt_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`
 }
 
+export function getCookie(name: string) {
+  const m = document.cookie.match(new RegExp('(?:^|; )' + name + '=([^;]*)'))
+  return m ? decodeURIComponent(m[1]) : undefined
+}
+
+export function getFbc() {
+  const cookie = getCookie('_fbc')
+  if (cookie) return cookie
+  const saved = localStorage.getItem('sb_fbc')
+  const fbclid = new URLSearchParams(location.search).get('fbclid')
+  if (!fbclid) return saved || undefined
+  if (saved && saved.endsWith('.' + fbclid)) return saved
+  const fbc = 'fb.1.' + Date.now() + '.' + fbclid
+  localStorage.setItem('sb_fbc', fbc)
+  return fbc
+}
+
+export function getExternalId() {
+  let id = localStorage.getItem('sb_external_id')
+  if (!id) {
+    id = typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : newId()
+    localStorage.setItem('sb_external_id', id)
+  }
+  return id
+}
+
+export function getUserData(email?: string): UserData {
+  return {
+    em: email ? email.trim().toLowerCase() : undefined,
+    external_id: getExternalId(),
+    fbp: getCookie('_fbp'),
+    fbc: getFbc(),
+    client_user_agent: navigator.userAgent,
+  }
+}
+
+/** Call once on first page load so fbclid is saved before the quiz continues. */
+export function initAttribution() {
+  getFbc()
+  getExternalId()
+}
+
+export function isMetaTestMode() {
+  return new URLSearchParams(location.search).get('meta_test') === '1'
+}
+
 function pushMetaEvent(dlEvent: string, metaEventName: MetaStandardEvent, payload: TrackPayload = {}) {
   window.dataLayer = window.dataLayer || []
   const event_id = newId()
@@ -42,7 +92,7 @@ function pushMetaEvent(dlEvent: string, metaEventName: MetaStandardEvent, payloa
     meta_event_name: metaEventName,
     event_id,
     event_source_url: typeof location !== 'undefined' ? location.href : undefined,
-    user_data: payload.user_data,
+    user_data: getUserData(payload.email),
     value: payload.value,
     currency: payload.currency ?? META_CURRENCY,
     order_id: payload.order_id,
@@ -53,19 +103,19 @@ function pushMetaEvent(dlEvent: string, metaEventName: MetaStandardEvent, payloa
 
 export function trackLead(email: string) {
   return pushMetaEvent(META_EVENT_LEAD, 'Lead', {
-    user_data: { email: email.trim().toLowerCase() },
+    email,
   })
 }
 
-export function trackViewContent(data: CommerceData & { user_data?: UserData } = {}) {
+export function trackViewContent(data: CommerceData & { email?: string } = {}) {
   return pushMetaEvent(META_EVENT_VIEW_CONTENT, 'ViewContent', data)
 }
 
-export function trackInitiateCheckout(data: CommerceData & { user_data?: UserData }) {
+export function trackInitiateCheckout(data: CommerceData & { email?: string }) {
   return pushMetaEvent(META_EVENT_INITIATE_CHECKOUT, 'InitiateCheckout', data)
 }
 
-export function trackPurchase(data: CommerceData & { user_data?: UserData }) {
+export function trackPurchase(data: CommerceData & { email?: string }) {
   return pushMetaEvent(META_EVENT_PURCHASE, 'Purchase', data)
 }
 
