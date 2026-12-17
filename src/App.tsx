@@ -128,7 +128,6 @@ export default function App() {
   const [micro, setMicro] = useState('')
   const [reviewIdx, setReviewIdx] = useState(0)
   const [stage, setStage] = useState(0)
-  const [seconds, setSeconds] = useState(9 * 60 + 48)
   const [loaderChecks, setLoaderChecks] = useState(0)
   const [orderId, setOrderId] = useState('')
   const viewContentSent = useRef(false)
@@ -142,12 +141,6 @@ export default function App() {
   useEffect(() => {
     initAttribution()
   }, [])
-
-  useEffect(() => {
-    if (step !== 'paywall') return
-    const t = window.setInterval(() => setSeconds((s) => (s > 0 ? s - 1 : 0)), 1000)
-    return () => window.clearInterval(t)
-  }, [step])
 
   useEffect(() => {
     if (step !== 'paywall' || viewContentSent.current) return
@@ -226,18 +219,18 @@ export default function App() {
     const finalOrderId =
       orderId ||
       `sleep_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`
-    // Only for Meta testing with ?meta_test=1. After Stripe, fire once on real payment success.
+    // Only for Meta testing with ?meta_test=1. After Stripe, fire once on real payment success
+    // with order_id = PaymentIntent ID and event_id = "purchase_" + that ID.
     trackPurchase({
       value: planPrice(answers.plan),
       currency: META_CURRENCY,
       order_id: finalOrderId,
+      event_id: `purchase_${finalOrderId}`,
       email: answers.email,
     })
     alert('Meta test mode: Purchase event sent. Stripe is not connected yet.')
   }
 
-  const mm = String(Math.floor(seconds / 60)).padStart(2, '0')
-  const ss = String(seconds % 60).padStart(2, '0')
   const review = REVIEWS[reviewIdx]
 
   return (
@@ -308,7 +301,6 @@ export default function App() {
           <div className="step">
             <div className="brand-pill soft">✓ {(motivation ?? MOTIVATIONS.all).label}</div>
             <div className="stat-block boost">
-              <div className="big">2×</div>
               <h1>{(motivation ?? MOTIVATIONS.all).boostTitle}</h1>
               <p>{(motivation ?? MOTIVATIONS.all).boostBody}</p>
             </div>
@@ -324,7 +316,7 @@ export default function App() {
           <div className="step">
             <div className="brand-pill soft">✓ {motivation?.label ?? 'Your pick'}</div>
             <h1 style={{ marginTop: 16 }}>Sleep better & earn rewards</h1>
-            <p className="lede">Trusted by members who get paid for hitting their sleep goals.</p>
+            <p className="lede">A habit and rewards program for hitting your nightly sleep goal.</p>
             <div className="review-card">
               <div className="who">
                 <div className="avatar">{review.initials}</div>
@@ -350,10 +342,10 @@ export default function App() {
 
         {step === 'value' && (
           <div className="step">
-            <h1>Hit your sleep goal. Earn gift cards.</h1>
+            <h1>Get paid to sleep better. Hit your nightly goal, earn gift cards.</h1>
             <p className="lede">
-              We will build a personal sleep plan that helps you rest better and earn rewards when you hit your nightly
-              goal.
+              SleepClub is a paid membership. We build a personal sleep habit plan with nightly goals. You track your
+              nights in the app and earn gift cards when you hit your goal. Reward caps are shown after you join.
             </p>
             <div className="hero-card">
               <div className="hero-visual reward-visual">
@@ -363,9 +355,9 @@ export default function App() {
                   <div className="goal-chip">7.5 hrs · Goal reached</div>
                   <div className="reward-pill">
                     <span>🎁</span>
-        <div>
+                    <div>
                       <strong>+$5.00</strong>
-                      <small>Amazon gift card</small>
+                      <small>Gift card reward</small>
                     </div>
                   </div>
                 </div>
@@ -377,7 +369,7 @@ export default function App() {
               <button className="btn btn-primary" type="button" onClick={() => go(1)}>
                 Build my plan
               </button>
-              <p className="hint">Takes about 2 minutes · Free to start</p>
+              <p className="hint">Takes about 2 minutes · See membership options after your plan</p>
             </div>
           </div>
         )}
@@ -422,13 +414,13 @@ export default function App() {
 
         {step === 'sleepQuality' && (
           <div className="step">
-            <h1>How are your nights lately?</h1>
+            <h1>What does your bedtime look like?</h1>
             <div className="options">
               {[
-                ['barely', 'I barely sleep', '😫'],
-                ['wake', 'I wake up a lot', '😕'],
-                ['struggle', 'I struggle to fall asleep', '😑'],
-                ['ok', 'Mostly okay, want better', '🙂'],
+                ['barely', 'Same time every night', '🌙'],
+                ['wake', 'Changes a lot', '📅'],
+                ['struggle', "Later than I'd like", '🕐'],
+                ['ok', 'No routine yet', '🌱'],
               ].map(([id, label, icon]) => (
                 <button
                   key={id}
@@ -449,15 +441,15 @@ export default function App() {
 
         {step === 'issues' && (
           <div className="step">
-            <h1>What shows up most for you?</h1>
+            <h1>What usually pushes your bedtime later?</h1>
             <p className="lede">Select all that apply.</p>
             <div className="options">
               {[
-                ['racing', 'Racing thoughts at night', '🧠'],
-                ['wake3', '3 a.m. wake-ups', '🕐'],
-                ['stress', 'Daytime stress that follows me to bed', '😤'],
-                ['screens', 'Phone / screens before bed', '📱'],
-                ['tired', 'Always tired during the day', '😴'],
+                ['racing', 'Phone or TV', '📱'],
+                ['wake3', 'Work', '💼'],
+                ['stress', 'Family', '🏠'],
+                ['screens', 'Social plans', '🎉'],
+                ['tired', 'I lose track of time', '⏰'],
               ].map(([id, label, icon]) => (
                 <button
                   key={id}
@@ -483,13 +475,13 @@ export default function App() {
 
         {step === 'wakeFeeling' && (
           <div className="step">
-            <h1>How do you usually feel when you wake up?</h1>
+            <h1>What would you like your mornings to look like?</h1>
             <div className="options">
               {[
-                ['exhausted', 'Exhausted', '😩'],
-                ['foggy', 'Foggy for hours', '🌫️'],
-                ['okay', 'Okay, not great', '😐'],
-                ['ready', 'Ready to go', '⚡'],
+                ['exhausted', 'Up on time', '⏰'],
+                ['foggy', 'No rush', '☕'],
+                ['okay', 'Time to exercise', '🏃'],
+                ['ready', 'A calm start', '🌿'],
               ].map(([id, label, icon]) => (
                 <button
                   key={id}
@@ -510,18 +502,18 @@ export default function App() {
 
         {step === 'stress' && (
           <div className="step">
-            <h1>How high is your daily stress?</h1>
+            <h1>How busy are your evenings?</h1>
             <div className="options">
               {[
-                ['high', 'High, always on', '🔥'],
-                ['medium', 'Medium, comes and goes', '🌊'],
-                ['low', 'Low, mostly manageable', '🌿'],
+                ['high', 'Very busy', '🔥'],
+                ['medium', 'Some days', '🌊'],
+                ['low', 'Mostly free', '🌿'],
               ].map(([id, label, icon]) => (
                 <button
                   key={id}
                   type="button"
                   className={`option ${answers.stress === id ? 'selected' : ''}`}
-                  onClick={() => selectAndAdvance({ stress: id }, 'Stress and sleep feed each other.')}
+                  onClick={() => selectAndAdvance({ stress: id }, 'We will keep the plan realistic for your evenings.')}
                 >
                   <span className="icon">{icon}</span>
                   <span className="copy">
@@ -538,21 +530,20 @@ export default function App() {
         {step === 'scienceSleep' && (
           <div className="step">
             <p className="eyebrow">Based on your answers</p>
-            <h1 style={{ marginTop: 8 }}>Rewards help people sleep longer. Better sleep makes days easier.</h1>
+            <h1 style={{ marginTop: 8 }}>A clear goal plus gift cards helps the habit stick.</h1>
             <div className="loop">
-              <span>Short sleep</span>
-              <span>↑ Hunger</span>
-              <span>↑ Stress</span>
-              <span>Harder nights</span>
-              <span>Missed goals</span>
+              <span>Set a bedtime goal</span>
+              <span>Track your night</span>
+              <span>Hit the goal</span>
+              <span>Earn points</span>
+              <span>Redeem gift cards</span>
             </div>
             <div className="insight">
               <p>
-                Sleep incentive studies show people sleep longer when good nights are paid. Short sleep also raises
-                hunger and can make weight harder to manage. SleepClub pairs a clear nightly goal with gift cards so
-                you stick with better rest long enough for energy, mood, and appetite to improve.
-          </p>
-        </div>
+                SleepClub is a paid habit and rewards membership. You set a nightly sleep goal, track it in the app,
+                and earn gift cards when you hit it. A simple plan keeps the routine easy to follow.
+              </p>
+            </div>
             <div className="footer-cta">
               <button className="btn btn-primary" type="button" onClick={() => go(1)}>
                 Continue
@@ -578,7 +569,9 @@ export default function App() {
                   onClick={() =>
                     selectAndAdvance(
                       { sleepHours: id },
-                      id === '7plus' ? 'We will help you protect that streak and earn for it.' : 'We will set a goal you can hit and get paid for.',
+                      id === '7plus'
+                        ? 'We will help you protect that streak and earn gift cards for it.'
+                        : 'We will set a goal you can hit and earn gift cards for.',
                     )
                   }
                 >
@@ -656,7 +649,7 @@ export default function App() {
             <h1>Which rewards motivate you most?</h1>
             <div className="options">
               {[
-                ['amazon', 'Amazon gift cards', '📦'],
+                ['amazon', 'Online store gift cards', '📦'],
                 ['coffee', 'Coffee / food cards', '☕'],
                 ['retail', 'Retail gift cards', '🛍️'],
                 ['any', 'Any gift card is fine', '🎁'],
@@ -754,7 +747,7 @@ export default function App() {
         {step === 'results' && (
           <div className="step">
             <h1>Your sleep score</h1>
-            <p className="lede">Based on your answers. A starting point, not a diagnosis.</p>
+            <p className="lede">Based on your answers. A starting point for your habit plan, not medical advice.</p>
             <div className="score-ring" style={{ ['--score' as string]: `${score}%` }}>
               <div>
                 <strong>{score}</strong>
@@ -763,12 +756,12 @@ export default function App() {
             </div>
             <div className="metric-grid">
               <div className="metric">
-                <small>Nights</small>
-                <strong>{answers.sleepQuality === 'ok' ? 'Fair' : 'Strained'}</strong>
+                <small>Bedtime</small>
+                <strong>{answers.sleepQuality === 'barely' ? 'Steady' : answers.sleepQuality === 'ok' ? 'Building' : 'Variable'}</strong>
               </div>
               <div className="metric">
-                <small>Stress</small>
-                <strong>{answers.stress === 'high' ? 'High' : answers.stress === 'low' ? 'Low' : 'Medium'}</strong>
+                <small>Evenings</small>
+                <strong>{answers.stress === 'high' ? 'Busy' : answers.stress === 'low' ? 'Open' : 'Mixed'}</strong>
               </div>
               <div className="metric">
                 <small>Earn range</small>
@@ -777,8 +770,9 @@ export default function App() {
             </div>
             <div className="insight">
               <p>
-                Members with a similar profile often aim for {answers.sleepGoal ?? '7.5'} hours and redeem about{' '}
-                {rewardPotential(answers)} in gift cards over 12 weeks when they hit most nightly goals. Results vary.
+                Based on your answers, a {answers.sleepGoal ?? '7.5'}-hour nightly goal with gift card rewards is a
+                realistic start. Members who hit most goals can aim for about {rewardPotential(answers)} in gift cards
+                over 12 weeks, depending on challenges and reward caps. Not a guarantee.
               </p>
             </div>
             <div className="footer-cta">
@@ -827,8 +821,8 @@ export default function App() {
           <div className="step">
             <h1>Your 12-week get-paid-to-sleep plan</h1>
             <p className="lede">
-              Nightly goals, simple tracking, and gift cards when you hit them. Research on sleep incentives shows
-              rewards help people sleep longer. You follow it as a weekly habit.
+              Nightly goals, simple tracking in the app, and gift cards when you hit them. SleepClub is a paid habit and
+              rewards membership you follow week by week.
             </p>
             <div className="week-grid">
               {WEEK_PLAN.map((w) => (
@@ -839,8 +833,8 @@ export default function App() {
               ))}
             </div>
             <div className="warn">
-              Educational rewards program only, not medical treatment. Seek care for severe insomnia, apnea symptoms, or
-              sudden health changes.
+              SleepClub is a habit and rewards program. It doesn't diagnose or treat any medical condition. Talk to a
+              doctor about ongoing sleep problems.
             </div>
             <div className="footer-cta">
               <button className="btn btn-primary" type="button" onClick={() => go(1)}>
@@ -878,16 +872,16 @@ export default function App() {
                     <td>Earn & redeem</td>
                   </tr>
                   <tr>
-                    <td>Fall asleep</td>
-                    <td>Faster, less scrolling</td>
+                    <td>Bedtime</td>
+                    <td>More consistent</td>
                   </tr>
                   <tr>
-                    <td>Morning energy</td>
-                    <td>Clearer, steadier</td>
+                    <td>Wind-down</td>
+                    <td>Less late scrolling</td>
                   </tr>
                   <tr>
-                    <td>Late-night cravings</td>
-                    <td>Easier to manage</td>
+                    <td>Morning start</td>
+                    <td>Closer to your goal</td>
                   </tr>
                 </tbody>
               </table>
@@ -931,19 +925,11 @@ export default function App() {
 
         {step === 'paywall' && (
           <div className="step">
-            <div className="timer">
-              <div>
-                <div className="clock">
-                  {mm}:{ss}
-                </div>
-                <small style={{ color: 'var(--muted)' }}>Limited intro pricing</small>
-              </div>
-              <button className="btn btn-accent timer-cta" type="button" onClick={startCheckout}>
-                GET MY PLAN
-              </button>
-            </div>
-            <h1>Get paid to sleep better</h1>
-            <p className="lede">Nightly goals · gift cards · 12-week plan that keeps you consistent</p>
+            <h1>Get paid to sleep better. Hit your nightly goal, earn gift cards.</h1>
+            <p className="lede">
+              SleepClub is a paid membership. Track your nightly sleep goal in the app, follow your plan, and earn gift
+              cards when you hit it. Reward caps and tracking details are shown in the app after you join.
+            </p>
             <div className="pricing">
               {(
                 [
@@ -979,19 +965,17 @@ export default function App() {
               </p>
             </div>
             <div className="stat-block" style={{ marginTop: 18 }}>
-              <div className="big">2×</div>
               <p>
-                Sleep incentive research shows people sleep longer when good nights are rewarded. A clear goal plus gift
-                cards helps you stick with better rest for 12 weeks.
+                A simple nightly plan plus gift card rewards makes your sleep goal easier to follow for 12 weeks.
               </p>
             </div>
             <h2 style={{ marginTop: 22 }}>Everything in your plan</h2>
             <div className="week-grid">
               {[
-                ['Nightly sleep goals', 'A target you can hit and get paid for'],
-                ['Gift card rewards', 'Points for good nights, redeem for brands you like'],
+                ['Nightly sleep goals', 'A target you can hit and earn gift cards for'],
+                ['Gift card rewards', 'Points for goal nights, redeem for brands you like'],
                 ['12-week progression', 'Clear weekly targets that build the habit'],
-                ['Sleep + weight basics', 'Why better nights make hunger and stress easier'],
+                ['App tracking', 'Log your nights and see progress toward rewards'],
               ].map(([t, d]) => (
                 <div className="week" key={t}>
                   <strong>{t}</strong>

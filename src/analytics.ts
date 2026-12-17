@@ -24,6 +24,7 @@ type CommerceData = {
 
 type TrackPayload = CommerceData & {
   email?: string
+  event_id?: string
 }
 
 declare global {
@@ -85,7 +86,7 @@ export function isMetaTestMode() {
 
 function pushMetaEvent(dlEvent: string, metaEventName: MetaStandardEvent, payload: TrackPayload = {}) {
   window.dataLayer = window.dataLayer || []
-  const event_id = newId()
+  const event_id = payload.event_id || newId()
 
   window.dataLayer.push({
     event: dlEvent,
@@ -115,8 +116,26 @@ export function trackInitiateCheckout(data: CommerceData & { email?: string }) {
   return pushMetaEvent(META_EVENT_INITIATE_CHECKOUT, 'InitiateCheckout', data)
 }
 
-export function trackPurchase(data: CommerceData & { email?: string }) {
-  return pushMetaEvent(META_EVENT_PURCHASE, 'Purchase', data)
+/** For Stripe: order_id = PaymentIntent ID, event_id = "purchase_" + that ID. */
+export function trackPurchase(data: CommerceData & { email?: string; event_id?: string }) {
+  const event_id = data.event_id || (data.order_id ? `purchase_${data.order_id}` : undefined)
+  return pushMetaEvent(META_EVENT_PURCHASE, 'Purchase', { ...data, event_id })
+}
+
+/** Call after Stripe confirms an upsell payment. event_id should be "upsell_" + PaymentIntent ID. */
+export function trackUpsellPurchase(data: CommerceData & { email?: string; event_id: string }) {
+  window.dataLayer = window.dataLayer || []
+  window.dataLayer.push({
+    event: 'meta_upsell_purchase',
+    meta_event_name: 'UpsellPurchase',
+    event_id: data.event_id,
+    event_source_url: typeof location !== 'undefined' ? location.href : undefined,
+    user_data: getUserData(data.email),
+    value: data.value,
+    currency: data.currency ?? META_CURRENCY,
+    order_id: data.order_id,
+  })
+  return data.event_id
 }
 
 export const PLAN_PRICES: Record<'1' | '4' | '12', number> = {

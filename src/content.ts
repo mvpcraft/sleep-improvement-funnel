@@ -6,41 +6,41 @@ export const MOTIVATIONS: Record<
     label: 'A clear sleep plan',
     icon: '📋',
     micro: 'A clear plan keeps you consistent.',
-    boostTitle: 'A clear sleep plan can raise your success rate by 2x',
+    boostTitle: 'A simple nightly plan makes your goal easier to follow',
     boostBody:
-      'People who follow a simple nightly plan hit their sleep goals more often than those who rely on willpower alone. Your plan sets bedtime targets, wind-down cues, and weekly check-ins so progress is measurable.',
+      'A simple plan sets bedtime targets, wind-down cues, and weekly check-ins so you can follow your goal night by night.',
   },
   rewards: {
     label: 'Earning gift cards',
     icon: '🎁',
-    micro: 'Every good night can pay off.',
-    boostTitle: 'Earning rewards can raise your sleep success by 2x',
+    micro: 'Hitting your goal can earn gift cards.',
+    boostTitle: 'A simple nightly plan makes your goal easier to follow',
     boostBody:
-      'Research on sleep incentives shows people sleep longer when good nights are rewarded. On SleepClub, hitting your sleep goal unlocks gift cards, so better rest comes with a real payout.',
+      'On SleepClub, hitting your nightly sleep goal unlocks gift card rewards. A clear goal plus a reward helps you stick with the habit.',
   },
   coaching: {
     label: 'Personalized coaching',
     icon: '🧭',
     micro: 'Guidance that fits your nights.',
-    boostTitle: 'Personalized coaching can raise your success rate by 2x',
+    boostTitle: 'A simple nightly plan makes your goal easier to follow',
     boostBody:
-      'Generic tips fade fast. Coaching that matches your bedtime, stress level, and sleep goal keeps you adjusting week by week, which is how habits actually stick.',
+      'Coaching that matches your bedtime, evening schedule, and sleep goal helps you adjust week by week so the habit sticks.',
   },
   social: {
     label: 'Social support',
     icon: '🤝',
     micro: 'Support makes habits stick.',
-    boostTitle: 'Social support can raise your sleep success by 2x',
+    boostTitle: 'A simple nightly plan makes your goal easier to follow',
     boostBody:
-      'Members who check in with others stay accountable. Shared goals and encouragement help you protect bedtime when life gets loud.',
+      'Members who check in with others stay accountable. Shared goals and encouragement help you protect bedtime when evenings get busy.',
   },
   all: {
     label: 'All of the above',
     icon: '✨',
     micro: 'You are covering every angle.',
-    boostTitle: 'Plan, rewards, coaching, and support can raise success by 2x',
+    boostTitle: 'A simple nightly plan makes your goal easier to follow',
     boostBody:
-      'The strongest results come when structure, incentives, guidance, and community work together. SleepClub combines all four so you sleep better and earn for hitting your goals.',
+      'SleepClub combines a clear plan, gift card rewards, coaching, and support so you can build a nightly habit and earn for hitting your goals.',
   },
 }
 
@@ -49,37 +49,37 @@ export const REVIEWS = [
     name: 'Rachel M.',
     initials: 'RM',
     quote:
-      'I hit my 7.5 hour goal four nights in a row and got a Starbucks gift card. Knowing a reward was waiting made bedtime feel worth protecting.',
+      'Having a clear nightly goal made bedtime easier to stick to. The gift card rewards gave me a reason to stay consistent.',
   },
   {
     name: 'Denise K.',
     initials: 'DK',
     quote:
-      'The daily sleep challenge kept me honest. Fewer 2 a.m. phone checks, and the gift cards made sticking with it feel fun.',
+      'The daily sleep challenge kept me honest. Fewer late phone checks, and tracking my goal made the routine feel doable.',
   },
   {
     name: 'Andrea P.',
     initials: 'AP',
     quote:
-      'I wanted better sleep more than anything. Earning points for nights I actually rested changed how serious I got about bedtime.',
+      'I wanted a better bedtime routine. Earning points for nights I hit my goal made me more serious about sticking with it.',
   },
   {
     name: 'Laura D.',
     initials: 'LD',
     quote:
-      'Clear sleep goals, real rewards, and a plan I could follow. I finally stop scrolling and get to bed on time.',
+      'Clear sleep goals, gift card rewards, and a plan I could follow. I finally get to bed on time more often.',
   },
   {
     name: 'Vanessa V.',
     initials: 'VV',
     quote:
-      'Gift cards are easy to use and there are plenty of chances to earn. Better sleep plus a little payout keeps me coming back.',
+      'Gift cards are a nice bonus. Better evenings plus a small reward keeps me coming back to the habit.',
   },
   {
     name: 'Monica A.',
     initials: 'MA',
     quote:
-      'Just redeemed $10 with SleepClub. Clear nightly goals, real rewards, and I finally stick with it.',
+      'Clear nightly goals and real rewards. The plan is simple enough that I can stick with it.',
   },
 ]
 
@@ -93,7 +93,7 @@ export const PLAN_STAGES = [
   {
     id: 2,
     title: 'Build your wind-down',
-    body: 'Follow a short evening routine so falling asleep gets easier. Consistency is what earns rewards.',
+    body: 'Follow a short evening routine so bedtime feels easier. Consistency is what earns rewards.',
     image: '/images/stage-2.jpg',
   },
   {
@@ -105,7 +105,7 @@ export const PLAN_STAGES = [
   {
     id: 4,
     title: 'Lock in the habit',
-    body: 'By weeks 9 to 12, better sleep feels normal. You keep earning while energy, mood, and appetite stabilize.',
+    body: 'By weeks 9 to 12, your nightly routine feels more natural. You keep earning while the habit sticks.',
     image: '/images/stage-4.jpg',
   },
 ]
@@ -113,11 +113,11 @@ export const PLAN_STAGES = [
 export const WEEK_PLAN = [
   {
     label: 'Weeks 1 to 3',
-    text: 'Set bedtime and a sleep-hour goal. Track 4+ good nights a week. Start earning small rewards early.',
+    text: 'Set bedtime and a sleep-hour goal. Track 4+ goal nights a week. Start earning small rewards early.',
   },
   {
     label: 'Weeks 4 to 6',
-    text: 'Tighten wind-down timing. Aim for fewer wake-ups. Unlock bigger weekly gift card challenges.',
+    text: 'Tighten wind-down timing. Stay consistent most nights. Unlock bigger weekly gift card challenges.',
   },
   {
     label: 'Weeks 7 to 9',
@@ -125,30 +125,30 @@ export const WEEK_PLAN = [
   },
   {
     label: 'Weeks 10 to 12',
-    text: 'Protect your best sleep window. Cash in points and keep the habit that pays you back.',
+    text: 'Protect your best sleep window. Cash in points and keep the habit going.',
   },
 ]
 
 export const FAQS = [
   {
     q: 'How do I earn gift cards?',
-    a: 'Set a nightly sleep goal in the app. When you hit it, you earn points. Points redeem for gift cards from brands you choose. Daily and weekly challenges add more chances to earn.',
+    a: 'Set a nightly sleep goal in the app. When you hit it, you earn points. Points redeem for gift cards from brands you choose. Daily and weekly challenges add more chances to earn. Reward caps are shown in the app.',
   },
   {
-    q: 'How does getting paid help me sleep better?',
-    a: 'Studies on sleep incentives show people sleep longer when good nights are rewarded. A clear goal plus a real payout makes bedtime easier to protect than willpower alone.',
+    q: 'How does the paid membership work?',
+    a: 'SleepClub is a paid membership. You get a personal sleep habit plan, nightly goals, tracking, and gift card rewards when you hit your goals. Cancel anytime from your account.',
   },
   {
-    q: 'How does better sleep help with weight?',
-    a: 'Short sleep raises hunger and calorie intake, and can make fat loss harder when dieting. Better sleep helps appetite and stress settle, so your days feel easier to manage.',
+    q: 'How is my sleep tracked?',
+    a: 'You set a nightly goal in the app and log whether you hit it. Tracking details and connected devices, if available, are shown in the app after you join.',
   },
   {
     q: 'How much time does this take?',
-    a: 'A few minutes to set your goal and log your night. The plan guides bedtime, wind-down, and weekly targets. No gym required.',
+    a: 'A few minutes to set your goal and log your night. The plan guides bedtime, wind-down, and weekly targets.',
   },
   {
     q: 'Is this medical advice?',
-    a: 'No. SleepClub is a habit and rewards program. It is not a diagnosis or treatment for insomnia, sleep apnea, or other medical conditions. Talk with a clinician for severe or ongoing sleep problems.',
+    a: "No. SleepClub is a habit and rewards program. It doesn't diagnose or treat any medical condition. Talk to a doctor about ongoing sleep problems.",
   },
   {
     q: 'Can I cancel?',
