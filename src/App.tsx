@@ -1113,9 +1113,6 @@ export default function App() {
 
         {step === 'checkout' && (
           <div className="step">
-            <button className="back-btn" type="button" aria-label="Go back" onClick={() => go(-1)} style={{ marginBottom: 12 }}>
-              ‹
-            </button>
             <h1>Complete your checkout</h1>
             <div className="review-card" style={{ marginTop: 16 }}>
               <div className="row-between">
