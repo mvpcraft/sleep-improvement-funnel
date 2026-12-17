@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Answers, Section } from './types'
 import { FAQS, MOTIVATIONS, PLAN_STAGES, REVIEWS, WEEK_PLAN } from './content'
 import {
+  getExternalId,
   initAttribution,
   isMetaTestMode,
   planPrice,
@@ -10,6 +11,17 @@ import {
   trackPurchase,
   trackViewContent,
 } from './analytics'
+import {
+  clearCheckoutContext,
+  clearCheckoutQuery,
+  createCheckoutSession,
+  fetchCheckoutSession,
+  hasTrackedPurchase,
+  loadCheckoutContext,
+  markPurchaseTracked,
+  readCheckoutQuery,
+  saveCheckoutContext,
+} from './stripeCheckout'
 import { META_CURRENCY } from './config'
 import './index.css'
 
@@ -37,6 +49,7 @@ type StepId =
   | 'email'
   | 'paywall'
   | 'checkout'
+  | 'success'
 
 const STEPS: StepId[] = [
   'motivation',
@@ -62,12 +75,17 @@ const STEPS: StepId[] = [
   'email',
   'paywall',
   'checkout',
+  'success',
 ]
 
 function sectionFor(step: StepId): Section {
   if (['age', 'sleepQuality', 'issues', 'wakeFeeling', 'stress', 'scienceSleep'].includes(step)) return 'about'
   if (['sleepHours', 'bedtime', 'sleepGoal', 'rewardPref', 'commitment'].includes(step)) return 'sleep'
-  if (['loader', 'results', 'journey', 'twelveWeek', 'transformation', 'email', 'paywall', 'checkout'].includes(step))
+  if (
+    ['loader', 'results', 'journey', 'twelveWeek', 'transformation', 'email', 'paywall', 'checkout', 'success'].includes(
+      step,
+    )
+  )
     return 'plan'
   return null
 }
@@ -84,6 +102,7 @@ function progressFor(step: StepId): { about: number; sleep: number; plan: number
     'email',
     'paywall',
     'checkout',
+    'success',
   ]
   const order = [...aboutSteps, ...sleepSteps, ...planSteps]
   const idx = order.indexOf(step)
@@ -130,7 +149,15 @@ export default function App() {
   const [stage, setStage] = useState(0)
   const [loaderChecks, setLoaderChecks] = useState(0)
   const [orderId, setOrderId] = useState('')
+  const [checkoutBusy, setCheckoutBusy] = useState(false)
+  const [checkoutError, setCheckoutError] = useState('')
+  const [successSummary, setSuccessSummary] = useState<{
+    amount: string
+    currency: string
+    plan?: string | null
+  } | null>(null)
   const viewContentSent = useRef(false)
+  const purchaseConfirmStarted = useRef(false)
 
   const step = STEPS[index]
   const section = sectionFor(step)
@@ -140,6 +167,64 @@ export default function App() {
 
   useEffect(() => {
     initAttribution()
+  }, [])
+
+  useEffect(() => {
+    const { checkout, sessionId } = readCheckoutQuery()
+    if (checkout === 'cancel') {
+      clearCheckoutQuery()
+      setCheckoutError('Checkout canceled. You can try again when ready.')
+      setIndex(STEPS.indexOf('checkout'))
+      return
+    }
+    if (checkout !== 'success' || !sessionId || purchaseConfirmStarted.current) return
+    purchaseConfirmStarted.current = true
+
+    const saved = loadCheckoutContext()
+    if (saved?.email || saved?.plan) {
+      setAnswers((a) => ({
+        ...a,
+        email: saved.email || a.email,
+        plan: (saved.plan as Answers['plan']) || a.plan,
+      }))
+    }
+
+    setIndex(STEPS.indexOf('success'))
+    setCheckoutBusy(true)
+    setCheckoutError('')
+
+    ;(async () => {
+      try {
+        const session = await fetchCheckoutSession(sessionId)
+        const value = (session.amount_total || 0) / 100
+        const currency = session.currency || META_CURRENCY
+        const email = session.customer_email || saved?.email
+
+        if (!hasTrackedPurchase(session.payment_intent_id)) {
+          trackPurchase({
+            value,
+            currency,
+            order_id: session.payment_intent_id,
+            event_id: `purchase_${session.payment_intent_id}`,
+            email,
+          })
+          markPurchaseTracked(session.payment_intent_id)
+        }
+
+        setOrderId(session.payment_intent_id)
+        setSuccessSummary({
+          amount: value.toFixed(2),
+          currency,
+          plan: session.plan || saved?.plan,
+        })
+        clearCheckoutContext()
+        clearCheckoutQuery()
+      } catch (err) {
+        setCheckoutError(err instanceof Error ? err.message : 'Could not confirm payment')
+      } finally {
+        setCheckoutBusy(false)
+      }
+    })()
   }, [])
 
   useEffect(() => {
@@ -202,6 +287,7 @@ export default function App() {
       orderId ||
       `sleep_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`
     setOrderId(nextOrderId)
+    setCheckoutError('')
     trackInitiateCheckout({
       value: planPrice(answers.plan),
       currency: META_CURRENCY,
@@ -211,16 +297,34 @@ export default function App() {
     go(1)
   }
 
+  async function startStripeCheckout() {
+    setCheckoutBusy(true)
+    setCheckoutError('')
+    try {
+      saveCheckoutContext({
+        email: answers.email,
+        plan: answers.plan,
+        external_id: getExternalId(),
+      })
+      const session = await createCheckoutSession({
+        plan: answers.plan || '12',
+        email: answers.email,
+      })
+      window.location.assign(session.url)
+    } catch (err) {
+      setCheckoutBusy(false)
+      setCheckoutError(err instanceof Error ? err.message : 'Could not start Stripe Checkout')
+    }
+  }
+
   function completeDemoPurchase() {
     if (!isMetaTestMode()) {
-      alert('Demo checkout only. Purchase tracking is disabled until Stripe is connected.')
+      setCheckoutError('Use Stripe Checkout for real payments. Demo Purchase only works with ?meta_test=1.')
       return
     }
     const finalOrderId =
       orderId ||
       `sleep_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`
-    // Only for Meta testing with ?meta_test=1. After Stripe, fire once on real payment success
-    // with order_id = PaymentIntent ID and event_id = "purchase_" + that ID.
     trackPurchase({
       value: planPrice(answers.plan),
       currency: META_CURRENCY,
@@ -228,7 +332,13 @@ export default function App() {
       event_id: `purchase_${finalOrderId}`,
       email: answers.email,
     })
-    alert('Meta test mode: Purchase event sent. Stripe is not connected yet.')
+    setOrderId(finalOrderId)
+    setSuccessSummary({
+      amount: planPrice(answers.plan).toFixed(2),
+      currency: META_CURRENCY,
+      plan: answers.plan,
+    })
+    setIndex(STEPS.indexOf('success'))
   }
 
   const review = REVIEWS[reviewIdx]
@@ -1021,18 +1131,83 @@ export default function App() {
                 <span>{answers.plan === '1' ? '$4.99' : answers.plan === '4' ? '$17.99' : '$29.99'}</span>
               </div>
               <p className="fine" style={{ marginTop: 10 }}>
-                Applied promo: SLEEPPAY12 · Demo checkout only (no real charge)
+                SleepClub paid membership · Secure Stripe Checkout · Cancel anytime
               </p>
             </div>
-            <div className="email-box">
-              <label>Card number</label>
-              <input placeholder="4242 4242 4242 4242" disabled />
-            </div>
+            {checkoutError && (
+              <p className="hint" style={{ color: '#b42318', marginTop: 12 }}>
+                {checkoutError}
+              </p>
+            )}
             <div className="footer-cta">
-              <button className="btn btn-accent" type="button" onClick={completeDemoPurchase}>
-                CONTINUE
+              <button
+                className="btn btn-accent"
+                type="button"
+                disabled={checkoutBusy}
+                onClick={startStripeCheckout}
+              >
+                {checkoutBusy ? 'Redirecting…' : 'Pay with Stripe'}
               </button>
+              {isMetaTestMode() && (
+                <button
+                  className="btn btn-primary"
+                  type="button"
+                  style={{ marginTop: 10 }}
+                  onClick={completeDemoPurchase}
+                >
+                  Send Meta test Purchase (?meta_test=1)
+                </button>
+              )}
               <p className="hint">Secure checkout · 30-day money-back · Cancel anytime</p>
+            </div>
+          </div>
+        )}
+
+        {step === 'success' && (
+          <div className="step">
+            <h1>You are in</h1>
+            {checkoutBusy && <p className="lede">Confirming your payment…</p>}
+            {!checkoutBusy && checkoutError && (
+              <p className="lede" style={{ color: '#b42318' }}>
+                {checkoutError}
+              </p>
+            )}
+            {!checkoutBusy && !checkoutError && (
+              <>
+                <p className="lede">
+                  Welcome to SleepClub. Your habit plan and gift card rewards are ready in the app.
+                </p>
+                {successSummary && (
+                  <div className="review-card" style={{ marginTop: 16 }}>
+                    <div className="row-between">
+                      <span>Paid today</span>
+                      <strong>
+                        {successSummary.currency} {successSummary.amount}
+                      </strong>
+                    </div>
+                    {successSummary.plan && (
+                      <div className="row-between">
+                        <span>Plan</span>
+                        <span>
+                          {successSummary.plan === '1'
+                            ? '1-Week'
+                            : successSummary.plan === '4'
+                              ? '4-Week'
+                              : '12-Week'}
+                        </span>
+                      </div>
+                    )}
+                    {orderId && (
+                      <p className="fine" style={{ marginTop: 10 }}>
+                        Order {orderId}
+                      </p>
+                    )}
+                  </div>
+                )}
+              </>
+            )}
+            <div className="footer-cta">
+              <p className="hint">Check your email for next steps. Cancel anytime from your account.</p>
             </div>
           </div>
         )}
